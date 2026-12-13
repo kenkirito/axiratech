@@ -32,8 +32,9 @@ body {
   color: var(--text);
   font-family: var(--font);
   overflow-x: hidden;
-  cursor: none;
 }
+@media (pointer: fine) { body { cursor: none; } }
+@media (pointer: coarse) { #cur, #cur-ring { display: none; } }
 
 /* ── Cursor ── */
 #cur {
@@ -60,8 +61,10 @@ body {
   position: fixed; inset: 0;
   width: 100%; height: 100%;
   z-index: 0;
-  opacity: 0.6; /* Softer for lighter bg */
+  opacity: 0; transition: opacity 1.2s ease;
+  pointer-events: none;
 }
+#canvas.ready { opacity: 0.6; }
 
 /* ── Noise ── */
 body::after {
@@ -74,34 +77,6 @@ body::after {
 section, nav, footer { position: relative; z-index: 2; }
 
 .container { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
-
-/* ── Loader ── */
-#loader {
-  position: fixed; inset: 0;
-  background: var(--bg);
-  z-index: 100000;
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 20px;
-  transition: opacity .6s .1s;
-}
-#loader.gone { opacity: 0; pointer-events: none; }
-.loader-wordmark {
-  font-family: var(--font-d);
-  font-size: 40px; font-weight: 800;
-  background: var(--gradient);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  background-clip: text; letter-spacing: -.02em;
-}
-.loader-track {
-  width: 220px; height: 2px;
-  background: rgba(211,195,185,.15); border-radius: 2px; overflow: hidden;
-}
-.loader-fill {
-  height: 100%; width: 0;
-  background: var(--gradient); border-radius: 2px;
-  animation: lfill 1.6s cubic-bezier(.4,0,.2,1) forwards;
-}
-@keyframes lfill { to { width: 100%; } }
 
 /* ── Floating Pill Nav ── */
 nav {
@@ -202,11 +177,17 @@ nav.scrolled {
   width: 480px; height: 480px;
   position: relative; flex-shrink: 0;
 }
+.hero-3d::before { /* static glow – far cheaper than a drop-shadow filter on an animating canvas */
+  content: ''; position: absolute; inset: 8%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(181,136,99,.18) 0%, transparent 70%);
+  pointer-events: none;
+}
 #hero-canvas {
   width: 100%; height: 100%; display: block;
   border-radius: 50%;
-  filter: drop-shadow(0 0 40px rgba(181,136,99,0.2));
+  opacity: 0; transition: opacity 1s ease;
 }
+#hero-canvas.ready { opacity: 1; }
 
 .hero-badge {
   display: inline-flex; align-items: center; gap: 8px;
@@ -291,7 +272,7 @@ nav.scrolled {
 
 /* ── Stats ── */
 .stats-band {
-  background: var(--bg-dark);
+  background: rgba(8,20,25,.55);
   border-top: 1px solid var(--glass-border);
   border-bottom: 1px solid var(--glass-border);
   padding: 64px 0;
@@ -409,7 +390,7 @@ nav.scrolled {
 .proj-desc { font-size: 15px; color: var(--text-muted); line-height: 1.72; margin-bottom: 22px; }
 
 /* ── Testimonials ── */
-#testimonials { padding: 100px 0; background: var(--bg-dark); border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border); }
+#testimonials { padding: 100px 0; background: rgba(8,20,25,.55); border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border); }
 .testi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; }
 .testi-card {
   background: var(--bg); border-radius: 28px;
@@ -466,7 +447,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--cyan); backgroun
 label { color: var(--purple); font-size: 12px; }
 
 /* ── Footer ── */
-footer { padding: 80px 0 40px; background: var(--bg-dark); }
+footer { padding: 80px 0 40px; background: rgba(8,20,25,.7); border-top: 1px solid var(--glass-border); }
 .foot-col h4 { color: var(--purple); }
 
 /* ── Animations ── */
@@ -650,8 +631,7 @@ textarea { height: 120px; resize: vertical; }
     top: calc(100% + 12px);
     left: 0;
     width: 100%;
-    background: rgba(16, 35, 42, 0.95);
-    backdrop-filter: blur(20px);
+    background: #10232a; /* opaque: nested backdrop-filter doesn't blur inside the nav pill */
     flex-direction: column;
     padding: 32px 0;
     border-radius: 20px;
@@ -739,4 +719,16 @@ textarea { height: 120px; resize: vertical; }
   font-size: 15px;
   color: var(--text-muted);
   line-height: 1.7;
+}
+
+/* ── Anchor offset so the floating nav never covers a section's heading ── */
+section[id] { scroll-margin-top: 96px; }
+#hero { scroll-margin-top: 0; }
+
+/* ── Respect reduced-motion preferences ── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .fi { opacity: 1; transform: none; transition: none; }
+  .mwrap { animation: none !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
