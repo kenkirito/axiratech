@@ -9,7 +9,18 @@ const Scene3D = dynamic(() => import('./Scene3D'), { ssr: false })
 const SEND_ICON =
   '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>'
 
-export default function ClientInteractions() {
+type Grecaptcha = {
+  ready: (cb: () => void) => void
+  execute: (siteKey: string, opts: { action: string }) => Promise<string>
+  render: (el: HTMLElement, opts: { sitekey: string; theme?: 'light' | 'dark' }) => number
+  getResponse: (id?: number) => string
+  reset: (id?: number) => void
+}
+declare global { interface Window { grecaptcha?: Grecaptcha } }
+
+export type RecaptchaConfig = { siteKey: string; version: 'v2' | 'v3' } | null
+
+export default function ClientInteractions({ recaptcha }: { recaptcha: RecaptchaConfig }) {
   const [show3d, setShow3d] = useState(false)
 
   // ──────────────── DEFER 3D UNTIL IDLE ────────────────
@@ -72,21 +83,9 @@ export default function ClientInteractions() {
       startCursor()
       cleanups.push(stopCursor)
 
-      const onEnter = () => {
-        if (!cur || !ring) return
-        cur.style.transform = 'translate(-50%,-50%) scale(2.5)'
-        cur.style.background = '#D3C3B9'
-        ring.style.width = '56px'; ring.style.height = '56px'
-        ring.style.borderColor = 'rgba(211,195,185,.5)'
-      }
-      const onLeave = () => {
-        if (!cur || !ring) return
-        cur.style.transform = 'translate(-50%,-50%) scale(1)'
-        cur.style.background = ''
-        ring.style.width = '38px'; ring.style.height = '38px'
-        ring.style.borderColor = ''
-      }
-      document.querySelectorAll('a, button, .proj-card, .svc-card, .mini-card').forEach(el => {
+      const onEnter = () => { cur?.classList.add('hot'); ring?.classList.add('hot') }
+      const onLeave = () => { cur?.classList.remove('hot'); ring?.classList.remove('hot') }
+      document.querySelectorAll('a, button, label, .proj-card, .svc-card, .mini-card').forEach(el => {
         on(el, 'mouseenter', onEnter)
         on(el, 'mouseleave', onLeave)
       })
@@ -147,8 +146,46 @@ export default function ClientInteractions() {
       addTilt('.testi-card', 3)
     }
 
-    // ──────────────── FORM ────────────────
+    // ──────────────── FORM + reCAPTCHA ────────────────
     const form = document.getElementById('contactForm') as HTMLFormElement | null
+
+    // Google's script is loaded only when the visitor nears the form, so it never costs first-load time.
+    let rcReady: Promise<void> | null = null
+    let widgetId: number | undefined
+    const loadRecaptcha = (): Promise<void> => {
+      if (!recaptcha) return Promise.resolve()
+      if (rcReady) return rcReady
+      rcReady = new Promise<void>((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src =
+          'https://www.google.com/recaptcha/api.js?render=' +
+          (recaptcha.version === 'v3' ? encodeURIComponent(recaptcha.siteKey) : 'explicit')
+        script.async = true
+        script.onerror = () => { rcReady = null; reject(new Error('reCAPTCHA failed to load')) }
+        script.onload = () => window.grecaptcha?.ready(() => {
+          const box = document.getElementById('recaptcha-box')
+          if (recaptcha.version === 'v2' && box && widgetId === undefined) {
+            widgetId = window.grecaptcha!.render(box, {
+              sitekey: recaptcha.siteKey,
+              theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+            })
+          }
+          resolve()
+        })
+        document.head.appendChild(script)
+      })
+      return rcReady
+    }
+    const contact = document.getElementById('contact')
+    if (recaptcha && contact) {
+      const rio = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) { loadRecaptcha().catch(() => {}); rio.disconnect() }
+      }, { rootMargin: '600px 0px' })
+      rio.observe(contact)
+      cleanups.push(() => rio.disconnect())
+      on(form, 'focusin', () => { loadRecaptcha().catch(() => {}) }, { once: true })
+    }
+
     let formTimer = 0
     on(form, 'submit', (async (e: Event) => {
       e.preventDefault()
@@ -163,24 +200,55 @@ export default function ClientInteractions() {
           btn.disabled = false
         }, ms)
       }
+      const fail = (msg: string, ms = 3500) => {
+        btn.textContent = msg
+        btn.style.background = '#ef4444'
+        btn.disabled = true
+        reset(ms)
+      }
       btn.textContent = 'Sending…'
       btn.disabled = true
 
       try {
+        let captchaToken = ''
+        if (recaptcha) {
+          await loadRecaptcha()
+          const g = window.grecaptcha!
+          if (recaptcha.version === 'v3') {
+            try {
+              captchaToken = await g.execute(recaptcha.siteKey, { action: 'contact' })
+            } catch (err) {
+              // Almost always: this domain isn't in the reCAPTCHA key's allowed-domains list.
+              console.error('reCAPTCHA could not issue a token. Add this domain (incl. localhost for dev) in the reCAPTCHA admin console.', err)
+              if (process.env.NODE_ENV === 'production') return fail('✕ Security check failed. Please email us.', 5000)
+              // In local dev the server tolerates a missing token, so you can still test the emails.
+            }
+          } else {
+            captchaToken = g.getResponse(widgetId)
+            if (!captchaToken) return fail('Please tick "I\'m not a robot" first.')
+          }
+        }
+
         const res = await fetch('/api/contact', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: data.name, email: data.email, service: data.service, message: data.message }),
+          body: JSON.stringify({
+            name: data.name, email: data.email, service: data.service, message: data.message,
+            website: data.website, // honeypot, should be empty
+            captchaToken,
+          }),
         })
-        if (!res.ok) throw new Error('Server error')
+        if (!res.ok) {
+          const err = (await res.json().catch(() => ({}))) as { error?: string }
+          return fail(res.status === 429 ? 'Too many attempts. Try again later.' : err.error?.startsWith('reCAPTCHA') ? '✕ Verification failed. Try again.' : '✕ Failed to send. Try again.')
+        }
         btn.textContent = "✓ Message Sent! We'll be in touch soon."
         btn.style.background = 'linear-gradient(135deg, #10b981, #06b6d4)'
         form.reset()
+        if (recaptcha?.version === 'v2') window.grecaptcha?.reset(widgetId)
         reset(4000)
       } catch {
-        btn.textContent = '✕ Failed to send. Try again.'
-        btn.style.background = '#ef4444'
-        reset(3000)
+        fail('✕ Failed to send. Try again.')
       }
     }) as EventListener)
     cleanups.push(() => clearTimeout(formTimer))
@@ -212,7 +280,7 @@ export default function ClientInteractions() {
     on(document, 'keydown', ((e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false) }) as EventListener)
 
     return () => cleanups.forEach(fn => fn())
-  }, [])
+  }, [recaptcha])
 
   return (
     <>

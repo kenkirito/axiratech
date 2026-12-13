@@ -16,12 +16,14 @@ const description =
   'AxiraTech is a full-spectrum software development agency creating scalable web platforms, AI-powered tools, and enterprise solutions.'
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://axiratech.com'),
+  metadataBase: new URL('https://axiratech.in'),
   title,
   description,
   openGraph: { title, description, url: '/', siteName: 'AxiraTech', type: 'website' },
   twitter: { card: 'summary_large_image', title, description },
 }
+
+const THEME_INIT = `try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`
 
 export const viewport: Viewport = {
   themeColor: '#10232A',
@@ -31,7 +33,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`} data-theme="dark" suppressHydrationWarning>
+      <head>
+        {/* Runs before first paint so a saved light theme never flashes dark. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+      </head>
       <body>{children}</body>
     </html>
   )

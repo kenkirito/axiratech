@@ -1,69 +1,115 @@
 /* eslint-disable react/no-unescaped-entities */
-import ClientInteractions from '@/components/ClientInteractions';
+import Image from 'next/image'
+import ClientInteractions, { type RecaptchaConfig } from '@/components/ClientInteractions'
+import HeroTerminal from '@/components/HeroTerminal'
+import ProcessScroll from '@/components/ProcessScroll'
+import TechExplorer from '@/components/TechExplorer'
+import Estimator from '@/components/Estimator'
+import CommandPalette from '@/components/CommandPalette'
+import ThemeToggle from '@/components/ThemeToggle'
+import { ArrowRight, ArrowUpRight, serviceIcons } from '@/components/icons'
+import { EMAIL, LINKEDIN_COMPANY, clients, projects, services, team, type Project } from '@/content/site'
+
+function ProjectFrame({ p }: { p: Project }) {
+  const host = p.href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')
+  return (
+    <a className="pf" href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${p.title}`}>
+      <div className="pf-bar" aria-hidden="true"><i /><i /><i /><span>{host}</span></div>
+      <div className="pf-screen">
+        {p.image ? (
+          <Image src={p.image} alt={`Screenshot of ${p.title}`} fill sizes="(max-width: 768px) 100vw, 560px" className="pf-img" style={p.zoom ? { ['--z' as string]: p.zoom } : undefined} />
+        ) : (
+          <div className="pf-ph" aria-hidden="true" style={{ ['--ph' as string]: p.accent || 'var(--cyan)' }}>
+            <div className="pf-ph-nav" /><div className="pf-ph-hero" />
+            <div className="pf-ph-row"><div /><div /><div /></div>
+          </div>
+        )}
+      </div>
+    </a>
+  )
+}
+
+// Read on the server so the site key reaches the browser without needing a NEXT_PUBLIC_ prefix.
+const siteKey = process.env.RECAPTCHA_SITE_KEY ?? process.env.recaptcha_site_key ?? ''
+const recaptcha: RecaptchaConfig = siteKey
+  ? { siteKey, version: process.env.RECAPTCHA_VERSION === 'v2' ? 'v2' : 'v3' }
+  : null
 
 export default function Home() {
   return (
     <>
-      <ClientInteractions />
+      <a href="#main" className="skip">Skip to content</a>
+      <ClientInteractions recaptcha={recaptcha} />
+      <CommandPalette />
+
       {/* ════════════════════════ NAV ════════════════════════ */}
-  <header>
-    <nav id="nav" aria-label="Main navigation">
-      <div className="container">
-        <div className="nav-inner">
-          <a href="#" className="logo"><span>/</span>AxiraTech</a>
-          <button className="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
-          <div className="nav-menu" id="nav-menu">
-            <ul className="nav-links">
-              <li><a href="#about">About</a></li>
-              <li><a href="#services">Services</a></li>
-              <li><a href="#portfolio">Portfolio</a></li>
-              <li><a href="#techstack">Tech Stack</a></li>
-              <li><a href="#contact">Contact</a></li>
+      <header>
+        <nav id="nav" aria-label="Main navigation">
+          <div className="container">
+            <div className="nav-inner">
+              <a href="#" className="logo" aria-label="AxiraTech home"><Image src="/logo-mark.png" alt="" width={36} height={36} className="logo-mark" priority />AxiraTech</a>
+              <button className="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">
+                <span></span>
+                <span></span>
+                <span></span>
+              </button>
+              <div className="nav-menu" id="nav-menu">
+                <ul className="nav-links">
+                  <li><a href="#about">About</a></li>
+                  <li><a href="#services">Services</a></li>
+                  <li><a href="#portfolio">Portfolio</a></li>
+                  <li><a href="#techstack">Tech Stack</a></li>
+                  <li><a href="#contact">Contact</a></li>
+                </ul>
+                <ThemeToggle />
+                <a href="#contact" className="nav-cta">Start a Project</a>
+              </div>
+            </div>
+          </div>
+        </nav>
+      </header>
+      <main id="main">
+
+        {/* ════════════════════════ HERO ════════════════════════ */}
+        <section id="hero">
+          <div className="orb orb-a"></div>
+          <div className="orb orb-b"></div>
+          <div className="container">
+            <div className="hero-inner">
+              <div className="hero-content">
+                <div className="hero-badge"><span className="badge-dot"></span>Crafting Digital Excellence Since 2020</div>
+                <h1 className="hero-title">
+                  We build software<br />
+                  <span className="grad">that actually ships.</span>
+                </h1>
+                <p className="hero-sub">
+                  AxiraTech is a software agency building web platforms, AI tools and enterprise systems for teams that need it done right — from first sketch to production.
+                </p>
+                <div className="hero-ctas">
+                  <a href="#portfolio" className="btn-primary">View Our Work <div className="icon-circle"><ArrowRight /></div></a>
+                  <a href="#estimate" className="btn-secondary">Estimate a Project <div className="icon-circle"><ArrowRight /></div></a>
+                </div>
+              </div>
+              <div className="hero-visual">
+                <div className="hero-3d"><canvas id="hero-canvas" aria-hidden="true"></canvas></div>
+                <HeroTerminal />
+              </div>
+            </div>
+          </div>
+          <div className="scroll-ind"><div className="scroll-line"></div></div>
+        </section>
+
+        {/* ════════════════════════ CLIENT STRIP ════════════════════════ */}
+        <div className="clients">
+          <div className="container">
+            <p className="clients-label">Selected work for</p>
+            <ul className="clients-list">
+              {clients.map(c => <li key={c}>{c}</li>)}
             </ul>
-            <a href="#contact" className="nav-cta">Start a Project</a>
           </div>
         </div>
-      </div>
-    </nav>
-  </header>
-  <main>
 
-  {/* ════════════════════════ HERO ════════════════════════ */}
-  <section id="hero">
-    <div className="orb orb-a"></div>
-    <div className="orb orb-b"></div>
-    <div className="container">
-      <div className="hero-inner">
-        <div className="hero-content">
-          <div className="hero-badge"><span className="badge-dot"></span>Crafting Digital Excellence Since 2020</div>
-          <h1 className="hero-title">
-            We Build Software<br />
-            <span className="grad">That Moves the World</span>
-          </h1>
-          <p className="hero-sub">
-            AxiraTech is a full-spectrum software development agency creating scalable web platforms,
-            AI-powered tools, and enterprise solutions for ambitious teams worldwide.
-          </p>
-          <div className="hero-ctas">
-            <a href="#portfolio" className="btn-primary">View Our Work <div className="icon-circle"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
-            </a>
-            <a href="#contact" className="btn-secondary">Let's Talk <div className="icon-circle"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg></div>
-            </a>
-          </div>
-        </div>
-        <div className="hero-3d">
-          <canvas id="hero-canvas" aria-hidden="true"></canvas>
-        </div>
-      </div>
-    </div>
-    <div className="scroll-ind"><div className="scroll-line"></div></div>
-  </section>
-
-  {/* ════════════════════════ STATS ════════════════════════ */}
+        {/* ════════════════════════ STATS ════════════════════════ */}
   <div className="stats-band">
     <div className="container">
       <div className="stats-grid">
@@ -74,8 +120,7 @@ export default function Home() {
       </div>
     </div>
   </div>
-
-  {/* ════════════════════════ ABOUT ════════════════════════ */}
+        {/* ════════════════════════ ABOUT ════════════════════════ */}
   <section id="about" className="sec">
     <div className="container">
       <div className="about-grid">
@@ -107,228 +152,132 @@ export default function Home() {
     </div>
   </section>
 
-  {/* ════════════════════════ SERVICES ════════════════════════ */}
-  <section id="services" className="sec">
-    <div className="container">
-      <div className="sec-hdr fi">
-        <div className="sec-tag"><span>/</span>What We Do</div>
-        <h2 className="sec-title">Services That Drive <span className="g">Results</span></h2>
-        <p className="sec-sub">From concept to deployment, we provide end-to-end software development services tailored to your needs.</p>
-        <div className="divider"></div>
-      </div>
-      <div className="svc-grid">
-        <div className="svc-card fi fi-d1">
-          <div className="svc-icon">🌐</div>
-          <h3 className="svc-title">Web Development</h3>
-          <p className="svc-desc">Full-stack web applications built with modern frameworks. From landing pages to complex SaaS platforms — performant, accessible, and beautiful.</p>
-          <div className="svc-chips"><span className="chip">React</span><span className="chip">Next.js</span><span className="chip">Node.js</span><span className="chip">TypeScript</span></div>
-        </div>
-        <div className="svc-card fi fi-d2">
-          <div className="svc-icon">📱</div>
-          <h3 className="svc-title">Mobile Apps</h3>
-          <p className="svc-desc">Cross-platform and native mobile applications for iOS and Android. Seamless user experiences with native performance and polished design.</p>
-          <div className="svc-chips"><span className="chip">React Native</span><span className="chip">Flutter</span><span className="chip">Swift</span><span className="chip">Kotlin</span></div>
-        </div>
-        <div className="svc-card fi fi-d3">
-          <div className="svc-icon">🤖</div>
-          <h3 className="svc-title">AI & ML Solutions</h3>
-          <p className="svc-desc">Intelligent systems powered by machine learning. From NLP pipelines to computer vision — we embed AI where it creates measurable business value.</p>
-          <div className="svc-chips"><span className="chip">Python</span><span className="chip">TensorFlow</span><span className="chip">OpenAI</span><span className="chip">LangChain</span></div>
-        </div>
-        <div className="svc-card fi fi-d1">
-          <div className="svc-icon">☁️</div>
-          <h3 className="svc-title">Cloud & DevOps</h3>
-          <p className="svc-desc">Scalable cloud infrastructure with CI/CD pipelines, containerization, and automated deployments ensuring maximum reliability and uptime.</p>
-          <div className="svc-chips"><span className="chip">AWS</span><span className="chip">Docker</span><span className="chip">Kubernetes</span><span className="chip">Terraform</span></div>
-        </div>
-        <div className="svc-card fi fi-d2">
-          <div className="svc-icon">🎨</div>
-          <h3 className="svc-title">UI/UX Design</h3>
-          <p className="svc-desc">Design systems and experiences that convert. Research-driven, pixel-perfect, and fully aligned with your brand identity and business goals.</p>
-          <div className="svc-chips"><span className="chip">Figma</span><span className="chip">Design Systems</span><span className="chip">Prototyping</span><span className="chip">Research</span></div>
-        </div>
-        <div className="svc-card fi fi-d3">
-          <div className="svc-icon">🔗</div>
-          <h3 className="svc-title">API Development</h3>
-          <p className="svc-desc">Robust, well-documented REST and GraphQL APIs. Third-party integrations, microservices architecture, and real-time systems at any scale.</p>
-          <div className="svc-chips"><span className="chip">REST</span><span className="chip">GraphQL</span><span className="chip">WebSockets</span><span className="chip">gRPC</span></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  {/* ════════════════════════ PORTFOLIO ════════════════════════ */}
-  <section id="portfolio" className="sec">
-    <div className="container">
-      <div className="sec-hdr fi">
-        <div className="sec-tag"><span>/</span>Our Work</div>
-        <h2 className="sec-title">Projects That <span className="g">Inspire</span></h2>
-        <p className="sec-sub">A curated selection of products we've built — spanning healthcare, AI, enterprise, and beyond.</p>
-        <div className="divider"></div>
-      </div>
-      <div className="port-grid">
-
-        {/* ITDL */}
-        <div className="proj-card fi fi-d1">
-          <div className="proj-info">
-            <div className="proj-cat">Document Management · SaaS Platform</div>
-            <h3 className="proj-title">ITDL — Smart Document Platform</h3>
-            <p className="proj-desc">A comprehensive document and task management SaaS platform enabling teams to organize, collaborate, and process documents digitally with secure access control and real-time collaboration.</p>
-            <div className="proj-foot">
-              <div className="proj-techs"><span className="tch">React</span><span className="tch">Node.js</span><span className="tch">PostgreSQL</span></div>
-              <a href="https://itdl.app/sign-in" target="_blank" rel="noopener noreferrer" className="proj-link">Visit Site <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></a>
+        {/* ════════════════════════ SERVICES (BENTO) ════════════════════════ */}
+        <section id="services" className="sec">
+          <div className="container">
+            <div className="sec-hdr fi">
+              <div className="sec-tag"><span>/</span>What We Do</div>
+              <h2 className="sec-title">Services That Drive <span className="g">Results</span></h2>
+              <p className="sec-sub">From concept to deployment, we provide end-to-end software development services tailored to your needs.</p>
+              <div className="divider"></div>
+            </div>
+            <div className="bento">
+              {services.map((s, i) => (
+                <div key={s.id} className={`svc-card bento-${s.id}${s.featured ? ' bento-featured' : ''} fi fi-d${(i % 3) + 1}`}>
+                  <div className="svc-icon">{serviceIcons[s.id]}</div>
+                  <h3 className="svc-title">{s.title}</h3>
+                  <p className="svc-desc">{s.desc}</p>
+                  <div className="svc-chips">{s.chips.map(c => <span key={c} className="chip">{c}</span>)}</div>
+                  {s.featured && <div className="bento-glow" aria-hidden="true" />}
+                </div>
+              ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* The Medical League */}
-        <div className="proj-card fi fi-d2">
-          <div className="proj-info">
-            <div className="proj-cat" style={{"color":"#34d399"}}>Healthcare · Professional Network</div>
-            <h3 className="proj-title">The Medical League</h3>
-            <p className="proj-desc">A specialized platform connecting medical professionals, healthcare resources, and educational content — empowering the global medical community with a trusted network and knowledge hub.</p>
-            <div className="proj-foot">
-              <div className="proj-techs"><span className="tch">Next.js</span><span className="tch">TypeScript</span><span className="tch">MongoDB</span></div>
-              <a href="https://themedicalleague.com/" target="_blank" rel="noopener noreferrer" className="proj-link">Visit Site <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></a>
+        {/* ════════════════════════ PORTFOLIO ════════════════════════ */}
+        <section id="portfolio" className="sec">
+          <div className="container">
+            <div className="sec-hdr fi">
+              <div className="sec-tag"><span>/</span>Our Work</div>
+              <h2 className="sec-title">Projects That <span className="g">Inspire</span></h2>
+              <p className="sec-sub">A curated selection of products we've built — spanning healthcare, AI, enterprise, and beyond.</p>
+              <div className="divider"></div>
+            </div>
+            <div className="port-grid">
+              {projects.map((p, i) => (
+                <article key={p.slug} className={`proj-card fi fi-d${(i % 2) + 1}`}>
+                  <ProjectFrame p={p} />
+                  <div className="proj-info">
+                    <div className="proj-cat" style={p.accent ? { color: p.accent } : undefined}>{p.category}</div>
+                    <h3 className="proj-title">{p.title}</h3>
+                    <p className="proj-desc">{p.desc}</p>
+                    {p.metrics && p.metrics.length > 0 && (
+                      <ul className="proj-metrics">{p.metrics.map(m => <li key={m}>{m}</li>)}</ul>
+                    )}
+                    <div className="proj-foot">
+                      <div className="proj-techs">{p.techs.map(t => <span key={t} className="tch">{t}</span>)}</div>
+                      <a href={p.href} target="_blank" rel="noopener noreferrer" className="proj-link">Visit Site <ArrowUpRight /></a>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* DelveInsight Market AI */}
-        <div className="proj-card fi fi-d1">
-          <div className="proj-info">
-            <div className="proj-cat" style={{"color":"var(--purple-light)"}}>AI · Market Intelligence · Pharma</div>
-            <h3 className="proj-title">DelveInsight Market AI</h3>
-            <p className="proj-desc">An AI-powered pharmaceutical market intelligence marketplace delivering actionable insights, competitive analysis, and drug pipeline data — built for life sciences professionals and investors.</p>
-            <div className="proj-foot">
-              <div className="proj-techs"><span className="tch">React</span><span className="tch">Python</span><span className="tch">AI/ML</span></div>
-              <a href="https://market.delveinsight.ai/" target="_blank" rel="noopener noreferrer" className="proj-link">Visit Site <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></a>
+        {/* ════════════════════════ TECH STACK ════════════════════════ */}
+        <section id="techstack" className="sec">
+          <div className="container">
+            <div className="sec-hdr fi">
+              <div className="sec-tag"><span>/</span>Technologies</div>
+              <h2 className="sec-title">Our <span className="g">Tech Stack</span></h2>
+              <p className="sec-sub">Modern, battle-tested tools — and what we actually use each one for.</p>
+            </div>
+            <div className="fi"><TechExplorer /></div>
+          </div>
+        </section>
+
+        {/* ════════════════════════ PROCESS ════════════════════════ */}
+        <section id="process" className="sec">
+          <div className="container">
+            <div className="sec-hdr fi">
+              <div className="sec-tag"><span>/</span>How We Work</div>
+              <h2 className="sec-title">Our <span className="g">Process</span></h2>
+              <p className="sec-sub">A proven development methodology that delivers quality products on time and within budget.</p>
+              <div className="divider"></div>
+            </div>
+            <ProcessScroll />
+          </div>
+        </section>
+
+        {/* ════════════════════════ TEAM ════════════════════════ */}
+        <section id="team" className="sec">
+          <div className="container">
+            <div className="sec-hdr fi">
+              <div className="sec-tag"><span>/</span>The People</div>
+              <h2 className="sec-title">Talk to the people <span className="g">who build it</span></h2>
+              <div className="divider"></div>
+            </div>
+            <div className="team-grid fi">
+              {team.map(m => (
+                <figure key={m.name} className="team-card">
+                  {m.photo ? (
+                    <Image src={m.photo} alt={m.name} width={96} height={96} className="team-photo" />
+                  ) : (
+                    <div className="team-avatar" aria-hidden="true">{m.name.charAt(0)}</div>
+                  )}
+                  <blockquote>{m.note}</blockquote>
+                  <figcaption>
+                    <strong>{m.name}</strong>
+                    <span>{m.role}</span>
+                    {m.linkedin && (
+                      <a href={m.linkedin} target="_blank" rel="noopener noreferrer" className="team-link" aria-label={`${m.name} on LinkedIn`}>
+                        <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z" /><circle cx="4" cy="4" r="2" /></svg>
+                        LinkedIn
+                      </a>
+                    )}
+                  </figcaption>
+                </figure>
+              ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* DelveInsight */}
-        <div className="proj-card fi fi-d2">
-          <div className="proj-info">
-            <div className="proj-cat" style={{"color":"#fbbf24"}}>Market Research · Healthcare Analytics</div>
-            <h3 className="proj-title">DelveInsight — Global Research Platform</h3>
-            <p className="proj-desc">A world-leading market research and insights platform specializing in healthcare, pharma, and life sciences — delivering in-depth reports, epidemiology studies, and competitive landscapes.</p>
-            <div className="proj-foot">
-              <div className="proj-techs"><span className="tch">Next.js</span><span className="tch">AWS</span><span className="tch">Elasticsearch</span></div>
-              <a href="https://www.delveinsight.com/" target="_blank" rel="noopener noreferrer" className="proj-link">Visit Site <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg></a>
+        {/* ════════════════════════ ESTIMATE ════════════════════════ */}
+        <section id="estimate" className="sec">
+          <div className="container">
+            <div className="sec-hdr fi">
+              <div className="sec-tag"><span>/</span>Plan Your Build</div>
+              <h2 className="sec-title">How long will <span className="g">your project</span> take?</h2>
+              <p className="sec-sub">Answer three quick questions for a ballpark timeline, then send it straight to us.</p>
+              <div className="divider"></div>
             </div>
+            <div className="fi"><Estimator /></div>
           </div>
-        </div>
+        </section>
 
-      </div>
-    </div>
-  </section>
-
-  {/* ════════════════════════ TECH STACK ════════════════════════ */}
-  <section id="techstack">
-    <div className="container">
-      <div className="sec-hdr fi">
-        <div className="sec-tag"><span>/</span>Technologies</div>
-        <h2 className="sec-title">Our <span className="g">Tech Stack</span></h2>
-        <p className="sec-sub">We work with modern, battle-tested technologies to build reliable and scalable products.</p>
-      </div>
-    </div>
-    <div className="mtrack">
-      <div className="mwrap">
-        <div className="tpill"><span className="tpill-ico">⚛️</span>React</div>
-        <div className="tpill"><span className="tpill-ico">▲</span>Next.js</div>
-        <div className="tpill"><span className="tpill-ico">🟦</span>TypeScript</div>
-        <div className="tpill"><span className="tpill-ico">🟩</span>Node.js</div>
-        <div className="tpill"><span className="tpill-ico">🐍</span>Python</div>
-        <div className="tpill"><span className="tpill-ico">🐘</span>PostgreSQL</div>
-        <div className="tpill"><span className="tpill-ico">🍃</span>MongoDB</div>
-        <div className="tpill"><span className="tpill-ico">🔴</span>Redis</div>
-        <div className="tpill"><span className="tpill-ico">☁️</span>AWS</div>
-        <div className="tpill"><span className="tpill-ico">🐳</span>Docker</div>
-        <div className="tpill"><span className="tpill-ico">☸️</span>Kubernetes</div>
-        <div className="tpill"><span className="tpill-ico">🤖</span>OpenAI</div>
-        {/* duplicate for infinite loop */}
-        <div className="tpill"><span className="tpill-ico">⚛️</span>React</div>
-        <div className="tpill"><span className="tpill-ico">▲</span>Next.js</div>
-        <div className="tpill"><span className="tpill-ico">🟦</span>TypeScript</div>
-        <div className="tpill"><span className="tpill-ico">🟩</span>Node.js</div>
-        <div className="tpill"><span className="tpill-ico">🐍</span>Python</div>
-        <div className="tpill"><span className="tpill-ico">🐘</span>PostgreSQL</div>
-        <div className="tpill"><span className="tpill-ico">🍃</span>MongoDB</div>
-        <div className="tpill"><span className="tpill-ico">🔴</span>Redis</div>
-        <div className="tpill"><span className="tpill-ico">☁️</span>AWS</div>
-        <div className="tpill"><span className="tpill-ico">🐳</span>Docker</div>
-        <div className="tpill"><span className="tpill-ico">☸️</span>Kubernetes</div>
-        <div className="tpill"><span className="tpill-ico">🤖</span>OpenAI</div>
-      </div>
-    </div>
-    <div className="mtrack">
-      <div className="mwrap mwrap-r">
-        <div className="tpill"><span className="tpill-ico">🎨</span>Figma</div>
-        <div className="tpill"><span className="tpill-ico">📱</span>React Native</div>
-        <div className="tpill"><span className="tpill-ico">💙</span>Flutter</div>
-        <div className="tpill"><span className="tpill-ico">🔥</span>Firebase</div>
-        <div className="tpill"><span className="tpill-ico">🌊</span>Tailwind CSS</div>
-        <div className="tpill"><span className="tpill-ico">⚡</span>GraphQL</div>
-        <div className="tpill"><span className="tpill-ico">🦀</span>Rust</div>
-        <div className="tpill"><span className="tpill-ico">🐹</span>Go</div>
-        <div className="tpill"><span className="tpill-ico">🌿</span>Terraform</div>
-        <div className="tpill"><span className="tpill-ico">🔮</span>Vercel</div>
-        <div className="tpill"><span className="tpill-ico">📊</span>TensorFlow</div>
-        <div className="tpill"><span className="tpill-ico">🔍</span>Elasticsearch</div>
-        {/* duplicate */}
-        <div className="tpill"><span className="tpill-ico">🎨</span>Figma</div>
-        <div className="tpill"><span className="tpill-ico">📱</span>React Native</div>
-        <div className="tpill"><span className="tpill-ico">💙</span>Flutter</div>
-        <div className="tpill"><span className="tpill-ico">🔥</span>Firebase</div>
-        <div className="tpill"><span className="tpill-ico">🌊</span>Tailwind CSS</div>
-        <div className="tpill"><span className="tpill-ico">⚡</span>GraphQL</div>
-        <div className="tpill"><span className="tpill-ico">🦀</span>Rust</div>
-        <div className="tpill"><span className="tpill-ico">🐹</span>Go</div>
-        <div className="tpill"><span className="tpill-ico">🌿</span>Terraform</div>
-        <div className="tpill"><span className="tpill-ico">🔮</span>Vercel</div>
-        <div className="tpill"><span className="tpill-ico">📊</span>TensorFlow</div>
-        <div className="tpill"><span className="tpill-ico">🔍</span>Elasticsearch</div>
-      </div>
-    </div>
-  </section>
-
-  {/* ════════════════════════ PROCESS ════════════════════════ */}
-  <section id="process" className="sec">
-    <div className="container">
-      <div className="sec-hdr fi">
-        <div className="sec-tag"><span>/</span>How We Work</div>
-        <h2 className="sec-title">Our <span className="g">Process</span></h2>
-        <p className="sec-sub">A proven development methodology that delivers quality products on time and within budget.</p>
-        <div className="divider"></div>
-      </div>
-      <div className="proc-grid">
-        <div className="proc-line"></div>
-        <div className="proc-card fi fi-d1">
-          <div className="proc-num">01</div>
-          <h3 className="proc-title">Discovery</h3>
-          <p className="proc-desc">Deep-dive into your goals, users, and technical requirements. We define scope and create a clear roadmap for success.</p>
-        </div>
-        <div className="proc-card fi fi-d2">
-          <div className="proc-num">02</div>
-          <h3 className="proc-title">Design</h3>
-          <p className="proc-desc">Wireframes to high-fidelity designs with iterative feedback loops to ensure the product is exactly right before we build.</p>
-        </div>
-        <div className="proc-card fi fi-d3">
-          <div className="proc-num">03</div>
-          <h3 className="proc-title">Build</h3>
-          <p className="proc-desc">Agile development in 2-week sprints with continuous delivery, code reviews, and automated testing at every stage.</p>
-        </div>
-        <div className="proc-card fi fi-d4">
-          <div className="proc-num">04</div>
-          <h3 className="proc-title">Launch & Scale</h3>
-          <p className="proc-desc">Smooth deployment with monitoring, performance optimization, and ongoing support to keep you growing.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  {/* ════════════════════════ TESTIMONIALS ════════════════════════ */}
+        {/* ════════════════════════ TESTIMONIALS ════════════════════════ */}
   <section id="testimonials">
     <div className="container">
       <div className="sec-hdr fi">
@@ -364,8 +313,7 @@ export default function Home() {
       </div>
     </div>
   </section>
-
-  {/* ════════════════════════ CONTACT ════════════════════════ */}
+        {/* ════════════════════════ CONTACT ════════════════════════ */}
   <section id="contact">
     <div className="container">
       <div className="sec-hdr fi">
@@ -383,7 +331,7 @@ export default function Home() {
               <div className="cinfo">
                 <div className="cinfo-row">
                   <div className="cinfo-ico p">📧</div>
-                  <div><div className="cinfo-lbl">Email</div><div className="cinfo-val">reyansh@axiratech.in</div></div>
+                  <div><div className="cinfo-lbl">Email</div><div className="cinfo-val"><a href={`mailto:${EMAIL}`} className="cinfo-link">{EMAIL}</a></div></div>
                 </div>
                 <div className="cinfo-row">
                   <div className="cinfo-ico c">📅</div>
@@ -412,7 +360,14 @@ export default function Home() {
                   </select>
                 </div>
                 <div className="fld"><label>About Your Project</label><textarea name="message" placeholder="Describe your project, goals, and timeline..." required></textarea></div>
+                <div className="hp" aria-hidden="true"><label>Website<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label></div>
+                {recaptcha?.version === 'v2' && <div id="recaptcha-box" className="rc-box"></div>}
                 <button type="submit" className="btn-primary" style={{"width":"100%","justifyContent":"center","marginTop":"8px"}} id="submitBtn">Send Message <div className="icon-circle"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div></button>
+              {recaptcha && (
+                  <p className="rc-note">
+                    Protected by reCAPTCHA. Google's <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> apply.
+                  </p>
+                )}
               </form>
             </div>
           </div>
@@ -420,8 +375,7 @@ export default function Home() {
       </div>
     </div>
   </section>
-
-  {/* ════════════════════════ FAQ ════════════════════════ */}
+        {/* ════════════════════════ FAQ ════════════════════════ */}
   <section id="faq" className="sec">
     <div className="container">
       <div className="sec-hdr fi">
@@ -445,7 +399,7 @@ export default function Home() {
         </details>
         <details className="faq-item">
           <summary className="faq-q">How do I start a project with AxiraTech?</summary>
-          <p className="faq-a">Fill out our contact form or email reyansh@axiratech.in. We will schedule a free 30-minute discovery call to understand your goals, then provide a detailed proposal within 48 hours.</p>
+          <p className="faq-a">Fill out our contact form or email {EMAIL}. We will schedule a free 30-minute discovery call to understand your goals, then provide a detailed proposal within 48 hours.</p>
         </details>
         <details className="faq-item">
           <summary className="faq-q">Do you provide post-launch support and maintenance?</summary>
@@ -459,15 +413,21 @@ export default function Home() {
     </div>
   </section>
 
-  </main>
+  
+      </main>
 
-  {/* ════════════════════════ FOOTER ════════════════════════ */}
+        {/* ════════════════════════ FOOTER ════════════════════════ */}
   <footer>
     <div className="container">
       <div className="foot-grid">
         <div>
-          <a href="#" className="logo" style={{"fontSize":"26px"}}>AxiraTech</a>
+          <a href="#" className="logo" style={{"fontSize":"26px"}} aria-label="AxiraTech home"><Image src="/logo-mark.png" alt="" width={44} height={44} className="logo-mark" />AxiraTech</a>
           <p className="foot-brand-desc">Building world-class software for ambitious teams. From idea to impact — we're with you every step of the way.</p>
+          <div className="socials">
+            <a href={LINKEDIN_COMPANY} className="social" target="_blank" rel="noopener noreferrer" aria-label="AxiraTech on LinkedIn" title="LinkedIn">
+              <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z" /><circle cx="4" cy="4" r="2" /></svg>
+            </a>
+          </div>
         </div>
         <div className="foot-col">
           <h4>Services</h4>
@@ -494,7 +454,7 @@ export default function Home() {
           <ul>
             <li><a href="https://itdl.app/sign-in" target="_blank" rel="noopener noreferrer">ITDL</a></li>
             <li><a href="https://themedicalleague.com/" target="_blank" rel="noopener noreferrer">The Medical League</a></li>
-            <li><a href="https://market.delveinsight.ai/" target="_blank" rel="noopener noreferrer">DelveInsight Market</a></li>
+            <li><a href="https://bookmyclinicslot.com/" target="_blank" rel="noopener noreferrer">BookMyClinicSlot</a></li>
             <li><a href="https://www.delveinsight.com/" target="_blank" rel="noopener noreferrer">DelveInsight</a></li>
           </ul>
         </div>
@@ -507,3 +467,4 @@ export default function Home() {
     </>
   );
 }
+

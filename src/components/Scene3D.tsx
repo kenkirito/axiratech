@@ -18,7 +18,7 @@ function makeDotTexture() {
 }
 
 /**
- * Page-wide background scene + hero scene.
+ * Page-wide background scene (desktop only) + the hero sphere.
  * Loaded lazily (see ClientInteractions) so Three.js never blocks first paint.
  */
 export default function Scene3D() {
