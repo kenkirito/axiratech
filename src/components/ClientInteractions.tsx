@@ -27,7 +27,10 @@ export default function ClientInteractions({ recaptcha }: { recaptcha: Recaptcha
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
-    if (reduce || saveData) return
+    // Phones show neither 3D layer (the sphere is hidden and the background is desktop-only),
+    // so don't make them download Three.js at all.
+    const phone = window.matchMedia('(max-width: 480px)').matches
+    if (reduce || saveData || phone) return
 
     const go = () => setShow3d(true)
     const w = window as Window & {
@@ -60,40 +63,13 @@ export default function ClientInteractions({ recaptcha }: { recaptcha: Recaptcha
       cleanups.push(() => el.removeEventListener(type, fn, opts))
     }
 
-    // ──────────────── CURSOR (mouse devices only) ────────────────
-    if (window.matchMedia('(pointer: fine)').matches) {
-      const cur = document.getElementById('cur')
-      const ring = document.getElementById('cur-ring')
-      let mx = 0, my = 0, rx = 0, ry = 0
-      on(document, 'mousemove', ((e: MouseEvent) => {
-        mx = e.clientX; my = e.clientY
-        if (cur) { cur.style.left = mx + 'px'; cur.style.top = my + 'px' }
-      }) as EventListener, { passive: true })
-
-      let cursorRaf = 0
-      const tickCursor = () => {
-        rx += (mx - rx) * 0.11
-        ry += (my - ry) * 0.11
-        if (ring) { ring.style.left = rx + 'px'; ring.style.top = ry + 'px' }
-        cursorRaf = requestAnimationFrame(tickCursor)
-      }
-      const startCursor = () => { if (!cursorRaf) tickCursor() }
-      const stopCursor = () => { cancelAnimationFrame(cursorRaf); cursorRaf = 0 }
-      on(document, 'visibilitychange', () => (document.hidden ? stopCursor() : startCursor()))
-      startCursor()
-      cleanups.push(stopCursor)
-
-      const onEnter = () => { cur?.classList.add('hot'); ring?.classList.add('hot') }
-      const onLeave = () => { cur?.classList.remove('hot'); ring?.classList.remove('hot') }
-      document.querySelectorAll('a, button, label, .proj-card, .svc-card, .mini-card').forEach(el => {
-        on(el, 'mouseenter', onEnter)
-        on(el, 'mouseleave', onLeave)
-      })
-    }
-
     // ──────────────── NAV SCROLL ────────────────
     const nav = document.getElementById('nav')
-    on(window, 'scroll', () => nav?.classList.toggle('scrolled', window.scrollY > 20), { passive: true })
+    const onScroll = () => {
+      nav?.classList.toggle('scrolled', window.scrollY > 20)
+    }
+    on(window, 'scroll', onScroll, { passive: true })
+    onScroll()
 
     // ──────────────── FADE-IN OBSERVER ────────────────
     const io = new IntersectionObserver(entries => {
@@ -122,7 +98,7 @@ export default function ClientInteractions({ recaptcha }: { recaptcha: Recaptcha
         cio.unobserve(el)
       })
     }, { threshold: 0.6 })
-    document.querySelectorAll('.stat-num').forEach(el => cio.observe(el))
+    document.querySelectorAll('.stat-num[data-t]').forEach(el => cio.observe(el))
     cleanups.push(() => { cio.disconnect(); timers.forEach(clearInterval) })
 
     // ──────────────── 3D CARD TILT (mouse devices only) ────────────────
@@ -141,7 +117,6 @@ export default function ClientInteractions({ recaptcha }: { recaptcha: Recaptcha
         })
       }
       addTilt('.svc-card', 8)
-      addTilt('.proj-card', 5)
       addTilt('.proc-card', 4)
       addTilt('.testi-card', 3)
     }
@@ -185,6 +160,15 @@ export default function ClientInteractions({ recaptcha }: { recaptcha: Recaptcha
       cleanups.push(() => rio.disconnect())
       on(form, 'focusin', () => { loadRecaptcha().catch(() => {}) }, { once: true })
     }
+
+    // Engagement-model buttons pre-fill the enquiry, without overwriting anything the visitor typed.
+    let prefill = ''
+    document.querySelectorAll<HTMLElement>('[data-enquiry]').forEach(a => on(a, 'click', () => {
+      const box = form?.elements.namedItem('message') as HTMLTextAreaElement | null
+      if (!box || (box.value && box.value !== prefill)) return
+      prefill = `I'm interested in: ${a.dataset.enquiry}\n\nAbout the project: `
+      box.value = prefill
+    }))
 
     let formTimer = 0
     on(form, 'submit', (async (e: Event) => {
@@ -284,8 +268,6 @@ export default function ClientInteractions({ recaptcha }: { recaptcha: Recaptcha
 
   return (
     <>
-      <div id="cur"></div>
-      <div id="cur-ring"></div>
       <canvas id="canvas" aria-hidden="true"></canvas>
       {show3d && <Scene3D />}
     </>

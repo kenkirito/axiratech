@@ -6,8 +6,7 @@ export type Theme = 'dark' | 'light'
 
 export function applyTheme(t: Theme) {
   document.documentElement.dataset.theme = t
-  try { localStorage.setItem('theme', t) } catch { /* private mode */ }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#F6F1EC' : '#10232A')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f6f7f9' : '#070b14')
   window.dispatchEvent(new CustomEvent('themechange', { detail: t }))
 }
 

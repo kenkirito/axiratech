@@ -33,11 +33,12 @@ export default function Scene3D() {
     const canvas = document.getElementById('canvas') as HTMLCanvasElement | null
     if (canvas && isDesktop) {
       const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' })
+      renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production' // the check stalls the main thread
       renderer.setPixelRatio(dpr)
       renderer.setSize(innerWidth, innerHeight)
 
       const scene = new THREE.Scene()
-      scene.fog = new THREE.FogExp2(0x10232a, 0.015)
+      scene.fog = new THREE.FogExp2(0x070b14, 0.015)
       const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 1000)
       camera.position.set(0, 0, 22)
 
@@ -49,9 +50,10 @@ export default function Scene3D() {
         pos[i * 3 + 1] = (Math.random() - 0.5) * 80
         pos[i * 3 + 2] = (Math.random() - 0.5) * 60
         const t = Math.random()
-        col[i * 3] = t * 0.96 + (1 - t) * 0.93
-        col[i * 3 + 1] = t * 0.61 + (1 - t) * 0.26
-        col[i * 3 + 2] = t * 0.04 + (1 - t) * 0.26
+        // Soft steel blue through to silver.
+        col[i * 3] = t * 0.48 + (1 - t) * 0.80
+        col[i * 3 + 1] = t * 0.65 + (1 - t) * 0.84
+        col[i * 3 + 2] = t * 0.85 + (1 - t) * 0.90
       }
       const pGeo = new THREE.BufferGeometry()
       pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
@@ -69,17 +71,17 @@ export default function Scene3D() {
       scene.add(pts)
 
       const shapes = [
-        { geo: new THREE.IcosahedronGeometry(3.2, 0), color: 0xf59e0b, pos: [-13, 5, -14], spd: [0.003, 0.005, 0.001] },
-        { geo: new THREE.TorusGeometry(2.8, 0.6, 12, 72), color: 0xef4444, pos: [13, -4, -10], spd: [0.002, 0.004, 0.003] },
-        { geo: new THREE.OctahedronGeometry(2.8, 0), color: 0xfbbf24, pos: [9, 9, -20], spd: [0.005, 0.002, 0.004] },
-        { geo: new THREE.TetrahedronGeometry(2.2, 0), color: 0xf59e0b, pos: [-11, -9, -18], spd: [0.004, 0.003, 0.002] },
-        { geo: new THREE.TorusKnotGeometry(1.6, 0.42, 60, 12), color: 0xef4444, pos: [2, -12, -26], spd: [0.002, 0.006, 0.001] },
-        { geo: new THREE.DodecahedronGeometry(2, 0), color: 0xf59e0b, pos: [-6, 12, -22], spd: [0.003, 0.002, 0.005] },
+        { geo: new THREE.IcosahedronGeometry(3.2, 0), color: 0x7aa7d9, pos: [-13, 5, -14], spd: [0.003, 0.005, 0.001] },
+        { geo: new THREE.TorusGeometry(2.8, 0.6, 12, 72), color: 0x8fa9c4, pos: [13, -4, -10], spd: [0.002, 0.004, 0.003] },
+        { geo: new THREE.OctahedronGeometry(2.8, 0), color: 0xd5dde8, pos: [9, 9, -20], spd: [0.005, 0.002, 0.004] },
+        { geo: new THREE.TetrahedronGeometry(2.2, 0), color: 0x7aa7d9, pos: [-11, -9, -18], spd: [0.004, 0.003, 0.002] },
+        { geo: new THREE.TorusKnotGeometry(1.6, 0.42, 60, 12), color: 0x8fa9c4, pos: [2, -12, -26], spd: [0.002, 0.006, 0.001] },
+        { geo: new THREE.DodecahedronGeometry(2, 0), color: 0x7aa7d9, pos: [-6, 12, -22], spd: [0.003, 0.002, 0.005] },
       ]
       const meshes = shapes.map(cfg => {
         const m = new THREE.Mesh(
           cfg.geo,
-          new THREE.MeshBasicMaterial({ color: cfg.color, wireframe: true, transparent: true, opacity: 0.12 }),
+          new THREE.MeshBasicMaterial({ color: cfg.color, wireframe: true, transparent: true, opacity: 0.16 }),
         )
         m.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2])
         m.userData.spd = cfg.spd
@@ -145,11 +147,13 @@ export default function Scene3D() {
 
     // ──────────────── HERO ────────────────
     const heroCanvas = document.getElementById('hero-canvas') as HTMLCanvasElement | null
-    if (heroCanvas && heroCanvas.parentElement && heroCanvas.parentElement.clientWidth > 0) {
+    const initHero = () => {
+      if (!heroCanvas?.parentElement || heroCanvas.parentElement.clientWidth <= 0) return
       const hW = heroCanvas.clientWidth || 480
       const hH = heroCanvas.clientHeight || 480
 
       const hRenderer = new THREE.WebGLRenderer({ canvas: heroCanvas, alpha: true, antialias: true })
+      hRenderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production'
       hRenderer.setPixelRatio(dpr)
       hRenderer.setSize(hW, hH)
 
@@ -168,20 +172,20 @@ export default function Scene3D() {
       const morphPos = morphGeo.attributes.position.array as Float32Array
       const origPos = new Float32Array(morphPos.length)
       origPos.set(morphPos)
-      const morphMesh = new THREE.Mesh(morphGeo, mat({ color: 0xf59e0b, wireframe: true, transparent: true, opacity: 0.18 }))
+      const morphMesh = new THREE.Mesh(morphGeo, mat({ color: 0x7aa7d9, wireframe: true, transparent: true, opacity: 0.18 }))
       hScene.add(morphMesh)
 
-      const innerMesh = new THREE.Mesh(geo(new THREE.IcosahedronGeometry(2.8, 2)), mat({ color: 0xfbbf24, wireframe: true, transparent: true, opacity: 0.1 }))
+      const innerMesh = new THREE.Mesh(geo(new THREE.IcosahedronGeometry(2.8, 2)), mat({ color: 0xd5dde8, wireframe: true, transparent: true, opacity: 0.1 }))
       hScene.add(innerMesh)
 
-      const ring1 = new THREE.Mesh(geo(new THREE.TorusGeometry(5.6, 0.035, 8, 120)), mat({ color: 0xf59e0b, transparent: true, opacity: 0.4 }))
+      const ring1 = new THREE.Mesh(geo(new THREE.TorusGeometry(5.6, 0.035, 8, 120)), mat({ color: 0x7aa7d9, transparent: true, opacity: 0.4 }))
       ring1.rotation.x = Math.PI / 3
       hScene.add(ring1)
-      const ring2 = new THREE.Mesh(geo(new THREE.TorusGeometry(5.1, 0.025, 8, 120)), mat({ color: 0xef4444, transparent: true, opacity: 0.28 }))
+      const ring2 = new THREE.Mesh(geo(new THREE.TorusGeometry(5.1, 0.025, 8, 120)), mat({ color: 0x8fa9c4, transparent: true, opacity: 0.28 }))
       ring2.rotation.x = -Math.PI / 4
       ring2.rotation.y = Math.PI / 5
       hScene.add(ring2)
-      const ring3 = new THREE.Mesh(geo(new THREE.TorusGeometry(6.2, 0.018, 8, 120)), mat({ color: 0xfbbf24, transparent: true, opacity: 0.18 }))
+      const ring3 = new THREE.Mesh(geo(new THREE.TorusGeometry(6.2, 0.018, 8, 120)), mat({ color: 0xd5dde8, transparent: true, opacity: 0.18 }))
       ring3.rotation.x = Math.PI / 7
       ring3.rotation.z = Math.PI / 4
       hScene.add(ring3)
@@ -198,20 +202,20 @@ export default function Scene3D() {
       }
       const cloudGeo = geo(new THREE.BufferGeometry())
       cloudGeo.setAttribute('position', new THREE.BufferAttribute(cloudPos, 3))
-      const cloudMat = new THREE.PointsMaterial({ size: 0.12, map: dot, color: 0xf59e0b, transparent: true, opacity: 0.75, sizeAttenuation: true, depthWrite: false })
+      const cloudMat = new THREE.PointsMaterial({ size: 0.12, map: dot, color: 0x7aa7d9, transparent: true, opacity: 0.75, sizeAttenuation: true, depthWrite: false })
       disposables.push(cloudMat)
       const cloud = new THREE.Points(cloudGeo, cloudMat)
       hScene.add(cloud)
 
       const redGeo = geo(new THREE.SphereGeometry(0.22, 10, 10))
       const orbiters = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map(offset => {
-        const sm = new THREE.Mesh(redGeo, mat({ color: 0xef4444, transparent: true, opacity: 0.9 }))
+        const sm = new THREE.Mesh(redGeo, mat({ color: 0x8fa9c4, transparent: true, opacity: 0.9 }))
         hScene.add(sm)
         return { mesh: sm, offset }
       })
       const goldGeo = geo(new THREE.SphereGeometry(0.14, 8, 8))
       const goldOrbiters = [0, Math.PI / 1.5, Math.PI].map(offset => {
-        const sm = new THREE.Mesh(goldGeo, mat({ color: 0xfbbf24, transparent: true, opacity: 0.8 }))
+        const sm = new THREE.Mesh(goldGeo, mat({ color: 0xd5dde8, transparent: true, opacity: 0.8 }))
         hScene.add(sm)
         return { mesh: sm, offset }
       })
@@ -299,7 +303,10 @@ export default function Scene3D() {
       })
     }
 
-    return () => disposers.forEach(d => d())
+    // Set the sphere up in its own task, so the two WebGL scenes don't block the page back to back.
+    const heroTimer = window.setTimeout(initHero, 80)
+
+    return () => { clearTimeout(heroTimer); disposers.forEach(d => d()) }
   }, [])
 
   return null

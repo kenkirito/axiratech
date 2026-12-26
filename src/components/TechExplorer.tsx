@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { techGroups } from '@/content/site'
+import { techLogos } from '@/content/techLogos'
 
 export default function TechExplorer() {
   const [group, setGroup] = useState(techGroups[0].id)
@@ -35,7 +36,13 @@ export default function TechExplorer() {
             onFocus={() => setPicked(item.name)}
             onClick={() => setPicked(item.name)}
           >
-            <span className="tx-mono" aria-hidden="true">{item.name.replace(/[^A-Za-z]/g, '').slice(0, 2)}</span>
+            <span className="tx-mono" aria-hidden="true">
+              {techLogos[item.name] ? (
+                <svg viewBox={techLogos[item.name].box} width="18" height="18" fill={techLogos[item.name].line ? 'none' : 'currentColor'} stroke={techLogos[item.name].line ? 'currentColor' : 'none'} strokeWidth="2">
+                  {techLogos[item.name].d.map(d => <path key={d} d={d} />)}
+                </svg>
+              ) : item.name.replace(/[^A-Za-z]/g, '').slice(0, 2)}
+            </span>
             <span>{item.name}</span>
           </button>
         ))}
